@@ -1,44 +1,27 @@
 # Slide Craft
 
-An ai-space app made inside ai-space. This directory is its source; what runs is the installed
-package, made from it by `space app build slide-craft`.
+An ai-space spec-2 app for generating, editing, presenting, and exporting Gamma-style card presentations. This directory is its source; what runs is the installed package made by `space app build slide-craft`.
 
-- `space.yaml` - the app's declaration (spec 2, docs/app-packages.md in ai-space). Raise nothing by
-  hand: `space app build` raises the patch version each time.
-- `server.ts` - the process ai-space starts on demand, with `PORT`. Loopback only. `/healthz` must
-  answer.
-- `public/` - the page, bundled by Bun's HTML import. Use relative URLs.
-- `model.ts` - `ask(prompt, { tag })` calls the Space's model service.
+## Repository Map
 
-Rules: Bun and its built-in APIs only (`Bun.serve`, `bun:sqlite`, `fetch`), no `node_modules`; keep
-data under the directory in `SPACE_APP_DATA_DIR` when the app needs to keep any. After a change, run
-`space app build slide-craft` and open the app to check it.
+- `space.yaml` - spec-2 app manifest (`i18n.zh`, `model` tags `outline`/`generate`/`rewrite`/`slide-art`, `widgets`, `backup`, `offline`, `launch`). Never bump `version` by hand: `space app build` bumps the patch version.
+- `server.ts` - loopback Bun HTTP server (`127.0.0.1`, `PORT`, `idleTimeout: 255`, `development: false`, `/healthz`, Bun HTML import for `/`).
+- `model.ts` - Space model service helpers: `ask(prompt, { tag })` (`POST /api/model/run`) and `generateImage(prompt, { tag })` (`POST /api/model/image`).
+- `src/types.ts` - slide layouts (`hero`, `bullets`, `two-column`, `stat-grid`, `timeline`, `comparison`, `chart-bars`, `quote`, `closing`), 5 curated editorial slide themes (`editorial`, `swiss`, `midnight`, `forest`, `sand`), and normalization helpers.
+- `src/db.ts` - SQLite storage (`bun:sqlite`) in `SPACE_APP_DATA_DIR/slide-craft.db` and generated slide visuals in `SPACE_APP_DATA_DIR/media/` (fallback `./.data`), plus first-boot demo deck seeding.
+- `src/ai.ts` - outline generation, full deck generation, single-slide AI refinement, slide image prompting, and resilient JSON parsing.
+- `src/pptx.ts` - zero-dependency pure-TypeScript OOXML `.pptx` exporter (CRC-32 + deflate/store ZIP writer, themed DrawingML slide layouts, speaker notes, and embedded PNG visuals).
+- `src/html-export.ts` - standalone offline-playable `.html` deck exporter with inline base64 images and keyboard presentation mode.
+- `src/api.ts` - HTTP API router (`/healthz`, `/api/widget`, `/api/decks*`, `/api/ai/*`, `/api/media/*`, `/api/decks/:id/export.pptx`, `/api/decks/:id/export.html`).
+- `public/` - Keynote / Architectural Gallery Studio UI (`index.html`, `style.css`, `app.ts`, `slide-renderer.ts`): full-bleed 3-zone desktop workspace collapsing cleanly at 375 px, live 16:9 scaled stage, visual wireframe layout tiles, AI generator modal with `.txt`/`.md`/`.csv` attachment chips, and full-screen presentation mode.
+- `test/slide-craft.test.ts` - `bun:test` suite covering SQLite CRUD, media safety, AI JSON parsing/workflows, OOXML `.pptx` ZIP/XML integrity, standalone HTML export, and HTTP routes.
 
-Keep what the template already does. Each of these was once fixed by hand in many apps:
+## Rules & Checks
 
-- **Usage.** `public/index.html` loads `/_space/usage.js`, so the panel shows the app's time in use.
-  Keep the line in every page.
-- **Fix this.** `public/index.html` also loads `/_space/feedback.js`, the space's Fix this (随手改) button.
-  Keep it in every page. What a person sends with it becomes an ai-todo task that the Fix Engineer fixes
-  by this file's rules, so keep the rules, the checks and the deploy channel here current.
-- **Models.** Call models through `model.ts` and give each call a `tag` (`translate`, `summary`).
-  Never name a model: the Space chooses it, and the operator can change it per app and tag.
-- **Timeouts.** `server.ts` sets `idleTimeout: 255` and `model.ts` turns off fetch's timeout. A
-  stream or a long model call would otherwise be cut after 10 s or 5 minutes.
-- **Phone width.** `style.css` keeps the page from growing wider than the screen. Check every page
-  at 375 px and 1440 px wide, in both languages and both themes; long words, URLs, tables and
-  images must not widen it.
-- **Full-bleed.** The page fills the window edge to edge on a desktop and a phone: no page padding,
-  outer border, rounded card or shadow around the app. Regions touch the edges and are split by
-  1px rules (`.bar`, `main` in `style.css`).
-- **Chinese and English.** Every visible string, `aria-label` and `title` included, is in the `zh`
-  and `en` dictionaries in `app.ts` and goes through `t()`; mark fixed text in `index.html` with
-  `data-i18n`. The 中 / EN switch in the top bar stays. The page takes a `?lang=` hint, then the saved
-  choice, then the browser. Give `space.yaml` an `i18n: zh:` title and description too.
-- **Theme.** The button in the top bar cycles system → light → dark; the default follows the
-  system and the choice is saved. The inline script in `<head>` applies it before the first paint;
-  keep it there. Colors are the tokens at the top of `style.css`, with the dark set written twice
-  (system dark and `data-theme="dark"`). Use the tokens, not fixed colors.
-- **Icon.** `icon.svg` is the panel tile and the browser tab icon.
-- **No fixed hosts.** Never write a host name, a machine name or a public URL into the code. Use
-  relative URLs in the page and `SPACE_API_URL` on the server.
+- **Zero external dependencies.** Bun built-ins only (`Bun.serve`, `bun:sqlite`, `Bun.file`, `fetch`, `node:fs`, `node:path`, `node:zlib`). No `node_modules`.
+- **Portable paths.** Use `import.meta.dir`, never `new URL(..., import.meta.url).pathname`.
+- **Data location.** Keep all persistent state under `SPACE_APP_DATA_DIR` (fallback `./.data`).
+- **Usage & Fix this.** Keep `/_space/usage.js` and `/_space/feedback.js` in `public/index.html`.
+- **Models.** Always route model calls through `model.ts` with a `tag`; never hardcode a model name.
+- **Full-bleed, i18n, and theme.** Keep full-bleed edge-to-edge layout, complete `zh`/`en` dictionaries with `中 / EN` toggle, `system → light → dark` chrome theme toggle + `<head>` pre-paint script, and responsive layout at 375 px and 1440 px.
+- **Validation.** Run `bun test` before building or committing.

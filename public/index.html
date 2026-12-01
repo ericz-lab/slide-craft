@@ -26,10 +26,36 @@
     <script>(function(){var s=document.createElement("script");s.src="/_space/feedback.js";s.defer=true;document.head.appendChild(s)})()</script>
   </head>
   <body>
-    <!-- Full-bleed: the bar and main fill the window; nothing frames the app. -->
     <header class="bar">
-      <img class="logo" src="../icon.svg" alt="" />
-      <h1 data-i18n="title"></h1>
+      <div class="bar-brand">
+        <img class="logo" src="../icon.svg" alt="" />
+        <h1 data-i18n="title">Slide Craft</h1>
+      </div>
+
+      <div class="bar-deck">
+        <input id="deckTitleInput" class="deck-title-input" type="text" autocomplete="off" />
+        <span id="saveState" class="save-state"></span>
+      </div>
+
+      <div class="bar-actions">
+        <button type="button" class="btn btn-primary" id="openGenBtn">
+          <span class="btn-ico" aria-hidden="true">✦</span>
+          <span data-i18n="aiGenerate">AI Generate</span>
+        </button>
+
+        <div class="theme-swatches" id="slideThemeSwatches" role="group"></div>
+
+        <button type="button" class="btn btn-secondary" id="presentBtn">
+          <span aria-hidden="true">▶</span>
+          <span data-i18n="present">Present</span>
+        </button>
+
+        <div class="export-group">
+          <button type="button" class="btn btn-ghost" id="exportPptxBtn" data-i18n="exportPptx">PPTX</button>
+          <button type="button" class="btn btn-ghost" id="exportHtmlBtn" data-i18n="exportHtml">HTML</button>
+        </div>
+      </div>
+
       <div class="prefs">
         <div class="seg" role="group" id="langs">
           <button type="button" data-lang="zh" lang="zh-CN">中</button>
@@ -38,9 +64,176 @@
         <button type="button" class="theme" id="theme"></button>
       </div>
     </header>
-    <main>
-      <p id="message" data-i18n="loading"></p>
+
+    <nav class="mobile-tabs" id="mobileTabs" role="tablist">
+      <button type="button" role="tab" data-pane="slides" aria-selected="false" data-i18n="tabSlides">Slides</button>
+      <button type="button" role="tab" data-pane="stage" aria-selected="true" data-i18n="tabStage">Canvas</button>
+      <button type="button" role="tab" data-pane="inspector" aria-selected="false" data-i18n="tabInspector">Inspect</button>
+    </nav>
+
+    <main class="studio" data-mobile-pane="stage" id="studio">
+      <!-- Left Rail: Deck switcher + Slide Thumbnails -->
+      <aside class="rail" id="rail">
+        <div class="rail-deck-box">
+          <label class="field-label" for="deckSelect" data-i18n="decksLabel">Decks</label>
+          <select id="deckSelect" class="select"></select>
+          <div class="rail-deck-actions">
+            <button type="button" class="btn btn-xs btn-ghost" id="newDeckBtn" data-i18n="newDeck">+ Blank</button>
+            <button type="button" class="btn btn-xs btn-ghost" id="dupDeckBtn" data-i18n="duplicateDeck">Copy</button>
+            <button type="button" class="btn btn-xs btn-danger-ghost" id="delDeckBtn" data-i18n="deleteDeck">Delete</button>
+          </div>
+        </div>
+
+        <div class="rail-slides-head">
+          <span class="rail-slides-title" id="slideCountLabel">Slides</span>
+          <div class="add-slide-wrap">
+            <select id="addSlideLayout" class="select select-xs"></select>
+            <button type="button" class="btn btn-xs btn-secondary" id="addSlideBtn" data-i18n="addSlide">+ Add</button>
+          </div>
+        </div>
+
+        <div class="thumb-list" id="thumbList"></div>
+      </aside>
+
+      <!-- Center Stage: 16:9 Live Preview -->
+      <section class="stage-zone" id="stageZone">
+        <div class="stage-canvas-wrap" id="stageWrap">
+          <div class="stage-frame" id="stageFrame">
+            <div class="stage-scale-box" id="stageScaleBox"></div>
+          </div>
+        </div>
+
+        <div class="stage-bar">
+          <div class="stage-nav">
+            <button type="button" class="btn btn-xs btn-ghost" id="prevSlideBtn" aria-label="Previous">←</button>
+            <span class="stage-counter" id="stageCounter">1 / 1</span>
+            <button type="button" class="btn btn-xs btn-ghost" id="nextSlideBtn" aria-label="Next">→</button>
+          </div>
+          <div class="stage-meta-pills">
+            <span class="pill mono-pill">16:9</span>
+            <span class="pill" id="stageLayoutPill">hero</span>
+            <button type="button" class="btn btn-xs btn-ghost" id="toggleStageNotesBtn" data-i18n="speakerNotes">Speaker Notes</button>
+          </div>
+        </div>
+
+        <div class="stage-notes-preview" id="stageNotesPreview" hidden></div>
+      </section>
+
+      <!-- Right Inspector: AI Refine + Structured Editor + Visuals -->
+      <aside class="inspector" id="inspector">
+        <div class="inspector-section ai-refine-box">
+          <div class="section-head">
+            <span class="section-title" data-i18n="aiRefineTitle">AI Refine This Slide</span>
+          </div>
+          <textarea id="refineInput" class="textarea" rows="2"></textarea>
+          <div class="refine-chips" id="refineChips"></div>
+          <div class="refine-foot">
+            <span class="hint" data-i18n="refineHint">Enter to refine · Shift+Enter newline</span>
+            <button type="button" class="btn btn-xs btn-primary" id="refineSendBtn" data-i18n="refineBtn">Refine</button>
+          </div>
+        </div>
+
+        <div class="inspector-section" id="inspectorFields"></div>
+      </aside>
     </main>
+
+    <!-- AI Deck Generator Modal -->
+    <div class="modal-backdrop" id="genModal" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="genModalTitle">
+        <header class="modal-head">
+          <div>
+            <h2 id="genModalTitle" data-i18n="genModalTitle">Generate Card Presentation</h2>
+            <p class="modal-sub" data-i18n="genModalSub">Describe your topic or attach notes/CSV to build an editorial deck.</p>
+          </div>
+          <button type="button" class="btn btn-ghost btn-icon" id="closeGenBtn" aria-label="Close">✕</button>
+        </header>
+
+        <div class="modal-body" id="genStepInput">
+          <div class="form-row">
+            <label class="field-label" for="genTopic" data-i18n="genTopicLabel">Topic or Prompt</label>
+            <textarea id="genTopic" class="textarea" rows="3"></textarea>
+          </div>
+
+          <div class="form-row">
+            <div class="label-between">
+              <label class="field-label" for="genNotes" data-i18n="genNotesLabel">Source Notes or Context (Optional)</label>
+              <label class="btn btn-xs btn-ghost file-pick-label">
+                <span data-i18n="attachFiles">+ Attach .txt / .md / .csv</span>
+                <input type="file" id="genFileInput" accept=".txt,.md,.csv,text/plain,text/markdown,text/csv" multiple hidden />
+              </label>
+            </div>
+            <textarea id="genNotes" class="textarea" rows="3"></textarea>
+            <div class="file-chips" id="genFileChips"></div>
+            <div class="hint" data-i18n="fileLimits">Up to 5 text files (.txt, .md, .csv), 20 KB each.</div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-row">
+              <div class="label-between">
+                <label class="field-label" for="genCount" data-i18n="genCountLabel">Slide Count</label>
+                <strong id="genCountVal">8</strong>
+              </div>
+              <input type="range" id="genCount" min="5" max="14" value="8" class="range" />
+            </div>
+
+            <div class="form-row">
+              <span class="field-label" data-i18n="genDensityLabel">Content Density</span>
+              <div class="seg seg-wide" id="genDensitySeg" role="group">
+                <button type="button" data-density="concise" aria-pressed="false" data-i18n="densityConcise">Concise</button>
+                <button type="button" data-density="balanced" aria-pressed="true" data-i18n="densityBalanced">Balanced</button>
+                <button type="button" data-density="detailed" aria-pressed="false" data-i18n="densityDetailed">Detailed</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <span class="field-label" data-i18n="genThemeLabel">Editorial Visual Theme</span>
+            <div class="theme-grid" id="genThemeGrid"></div>
+          </div>
+        </div>
+
+        <div class="modal-body" id="genStepOutline" hidden>
+          <div class="outline-head-row">
+            <div class="form-row flex-1">
+              <label class="field-label" for="outlineTitle" data-i18n="outlineDeckTitle">Deck Title</label>
+              <input id="outlineTitle" class="input" type="text" />
+            </div>
+            <button type="button" class="btn btn-xs btn-ghost" id="outlineAddSlideBtn" data-i18n="outlineAddSlide">+ Slide</button>
+          </div>
+          <div class="outline-list" id="outlineList"></div>
+        </div>
+
+        <footer class="modal-foot">
+          <div class="modal-status" id="genStatus"></div>
+          <div class="modal-foot-btns" id="genFootStep1">
+            <button type="button" class="btn btn-secondary" id="makeOutlineBtn" data-i18n="btnMakeOutline">1. Generate Outline</button>
+            <button type="button" class="btn btn-primary" id="directGenBtn" data-i18n="btnDirectGen">Direct Generate</button>
+          </div>
+          <div class="modal-foot-btns" id="genFootStep2" hidden>
+            <button type="button" class="btn btn-ghost" id="backToInputBtn" data-i18n="btnBack">← Back</button>
+            <button type="button" class="btn btn-primary" id="genFromOutlineBtn" data-i18n="btnGenerateDeck">Generate Full Deck</button>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <!-- Full-Screen Presentation Mode -->
+    <div class="present-overlay" id="presentOverlay" hidden>
+      <div class="present-stage" id="presentStage">
+        <div class="present-scale-box" id="presentScaleBox"></div>
+      </div>
+      <div class="present-notes" id="presentNotes" hidden></div>
+      <div class="present-hud">
+        <button type="button" class="hud-btn" id="presentPrev" aria-label="Previous">←</button>
+        <span id="presentCounter">1 / 1</span>
+        <button type="button" class="hud-btn" id="presentNext" aria-label="Next">→</button>
+        <div class="present-progress"><div class="present-progress-fill" id="presentProgress"></div></div>
+        <button type="button" class="hud-btn" id="presentNotesBtn" data-i18n="presentNotesBtn">Notes (N)</button>
+        <button type="button" class="hud-btn" id="presentExitBtn" data-i18n="presentExitBtn">Exit (Esc)</button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
     <script type="module" src="./app.ts"></script>
   </body>
 </html>
