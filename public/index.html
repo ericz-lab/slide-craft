@@ -19,6 +19,8 @@
         d.lang = /^zh/i.test(l) ? "zh-CN" : "en";
       })();
     </script>
+    <!-- Inside Space the system bar stands over the page (docs/app-spec.md#the-system-bar in ai-space). -->
+    <script>if (self !== top && /^space-bar /.test(name)) document.write('<script src="/_space/bar.js"><\/script>');</script>
     <link rel="stylesheet" href="./style.css" />
     <!-- Time in use for the panel (docs/usage.md). Added at run time: the bundler cannot resolve /_space/. -->
     <script>(function(){var s=document.createElement("script");s.src="/_space/usage.js";s.defer=true;document.head.appendChild(s)})()</script>
@@ -26,7 +28,7 @@
     <script>(function(){var s=document.createElement("script");s.src="/_space/feedback.js";s.defer=true;document.head.appendChild(s)})()</script>
   </head>
   <body>
-    <header class="bar">
+    <header class="bar" data-space-bar>
       <div class="bar-brand">
         <img class="logo" src="../icon.svg" alt="" />
         <h1 data-i18n="title">Slide Craft</h1>
@@ -34,25 +36,25 @@
 
       <div class="bar-deck">
         <input id="deckTitleInput" class="deck-title-input" type="text" autocomplete="off" />
-        <span id="saveState" class="save-state"></span>
+        <span id="saveState" data-space-item class="save-state"></span>
       </div>
 
       <div class="bar-actions">
-        <button type="button" class="btn btn-primary" id="openGenBtn">
+        <button type="button" class="btn btn-primary" id="openGenBtn" data-space-item="main">
           <span class="btn-ico" aria-hidden="true">✦</span>
           <span data-i18n="aiGenerate">AI Generate</span>
         </button>
 
         <div class="theme-swatches" id="slideThemeSwatches" role="group"></div>
 
-        <button type="button" class="btn btn-secondary" id="presentBtn">
+        <button type="button" class="btn btn-secondary" id="presentBtn" data-space-item>
           <span aria-hidden="true">▶</span>
           <span data-i18n="present">Present</span>
         </button>
 
         <div class="export-group">
-          <button type="button" class="btn btn-ghost" id="exportPptxBtn" data-i18n="exportPptx">PPTX</button>
-          <button type="button" class="btn btn-ghost" id="exportHtmlBtn" data-i18n="exportHtml">HTML</button>
+          <button type="button" class="btn btn-ghost" id="exportPptxBtn" data-space-item data-i18n="exportPptx">PPTX</button>
+          <button type="button" class="btn btn-ghost" id="exportHtmlBtn" data-space-item data-i18n="exportHtml">HTML</button>
         </div>
       </div>
 

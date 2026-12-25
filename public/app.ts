@@ -1602,6 +1602,25 @@ $("#theme").addEventListener("click", () => {
   savePref("slide-craft.theme", chromeTheme);
   paintStaticI18n();
 });
+// In the system bar the panel's language and theme hold, and change while the page is open; not saved.
+addEventListener("space-bar", (e) => {
+  const panel = (e as CustomEvent<{ lang: Lang; theme: ChromeTheme }>).detail;
+  chromeTheme = panel.theme;
+  if (panel.lang === lang) return paintStaticI18n();
+  lang = panel.lang;
+  paintStaticI18n();
+  renderAll();
+});
+/** The deck's title and slide theme are the deck's own settings: in the system bar they stand beside the deck switcher. */
+function placeDeckSettings(): void {
+  if (root.dataset.bar === "space") $(".rail-deck-box").append(deckTitleInput, slideThemeSwatches);
+  else {
+    $(".bar-deck").prepend(deckTitleInput);
+    $("#presentBtn").before(slideThemeSwatches);
+  }
+}
+new MutationObserver(placeDeckSettings).observe(root, { attributeFilter: ["data-bar"] });
+placeDeckSettings();
 
 // Mobile pane switching
 mobileTabs.addEventListener("click", (e) => {

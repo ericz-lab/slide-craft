@@ -270,6 +270,9 @@ button { cursor: pointer; }
   flex-direction: column;
   gap: 0.45rem;
 }
+/* The deck title and the slide themes stand here in the system bar, not in the folded header. */
+.rail-deck-box .deck-title-input { flex: none; border-color: var(--border); background: var(--surface-2); }
+.rail-deck-box .theme-swatches { display: inline-flex; align-self: flex-start; }
 .rail-deck-actions { display: flex; gap: 0.25rem; }
 .rail-deck-actions .btn { flex: 1; }
 

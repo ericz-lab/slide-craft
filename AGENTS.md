@@ -24,4 +24,10 @@ An ai-space spec-2 app for generating, editing, presenting, and exporting Gamma-
 - **Usage & Fix this.** Keep `/_space/usage.js` and `/_space/feedback.js` in `public/index.html`.
 - **Models.** Always route model calls through `model.ts` with a `tag`; never hardcode a model name.
 - **Full-bleed, i18n, and theme.** Keep full-bleed edge-to-edge layout, complete `zh`/`en` dictionaries with `中 / EN` toggle, `system → light → dark` chrome theme toggle + `<head>` pre-paint script, and responsive layout at 375 px and 1440 px.
+- **System bar.** Inside ai-space the page's header folds away and the panel's one bar stands over it.
+  Every control in the header the person needs carries `data-space-item` (`="main"` for the main
+  action, `="back"` for the way out of what is open), or it cannot be reached there; the logo, the name,
+  中 / EN and the theme button do not. Keep the `bar.js` line in `<head>` and the `space-bar` listener in
+  `app.ts` (docs/app-spec.md#the-system-bar in ai-space). The deck title and the slide
+  themes are not in that bar: `app.ts` puts them beside the deck switcher there.
 - **Validation.** Run `bun test` before building or committing.
