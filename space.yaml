@@ -2,7 +2,7 @@
 # (docs/app-packages.md, spec 2). Change it here, then `space app build slide-craft`.
 spec: 2
 name: slide-craft
-version: 0.1.1
+version: 0.1.2
 title: Slide Craft
 description: Generate polished Gamma-style card presentations from outlines or documents, edit live, present full-screen, and export to HTML or PPTX.
 icon: icon.svg
